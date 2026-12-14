@@ -79,14 +79,18 @@ def record_loop_teardown(holder):
     """holder: {"records": [[field per record, in FIELDS order], ...],
     "buffer_size": int | None (None = null begin, plain return)}.
     Returns the ordered op list."""
-    if type(holder) is not dict:
-        raise ValueError("holder is not a map: %r" % (holder,))
-    if type(holder["records"]) is not list:
-        raise ValueError("records is not a list: %r" % (holder["records"],))
-    if holder["buffer_size"] is None and holder["records"]:
+    if type(holder) is not dict or set(holder) != {
+            "records", "buffer_size"} or any(
+            type(key) is not str for key in holder):
+        raise ValueError("holder is not an exact map: %r" % (holder,))
+    records = holder["records"]
+    buffer_size = holder["buffer_size"]
+    if type(records) is not list:
+        raise ValueError("records is not a list: %r" % (records,))
+    if buffer_size is None and records:
         raise ValueError("null buffer with a non-empty range")
     ops = []
-    for index, record in enumerate(holder["records"]):
+    for index, record in enumerate(records):
         if type(record) is not list:
             raise ValueError("record is not a list: %r" % (record,))
         if len(record) != len(FIELDS):
@@ -97,6 +101,6 @@ def record_loop_teardown(holder):
                 ops.append((index, field_index, op[0], op[1]))
             else:
                 ops.append((index, field_index, op))
-    if holder["buffer_size"] is not None:
-        ops.append(("free_buffer", _qword("buffer_size", holder["buffer_size"])))
+    if buffer_size is not None:
+        ops.append(("free_buffer", _qword("buffer_size", buffer_size)))
     return ops
