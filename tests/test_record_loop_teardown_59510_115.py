@@ -141,3 +141,17 @@ def test_exact_shapes_refused():
         record = [field] + [SHORT] * 10
         _expect_value_error(lambda record=record: record_loop_teardown(
             {"records": [record], "buffer_size": 0x1D8}))
+
+
+def test_exact_holder_keys_refused():
+    class S(str):
+        pass
+
+    for holder in (
+            {"records": [], "buffer_size": 0, "extra": 1},
+            {"records": []},
+            {"buffer_size": 0},
+            {S("records"): [], "buffer_size": 0},
+            {"records": [], S("buffer_size"): 0}):
+        _expect_value_error(
+            lambda holder=holder: record_loop_teardown(holder))
