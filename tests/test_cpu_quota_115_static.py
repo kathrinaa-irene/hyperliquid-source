@@ -159,3 +159,38 @@ class CPUQuota115Tests(unittest.TestCase):
                                    ({'../a': {'bytes': 1, 'sha256': c.digest(b'x')}}, {'../a'})]:
                 with self.assertRaises(ValueError):
                     v.verify_manifest(root, rows, expected)
+
+class ExactShapeTests(unittest.TestCase):
+    def test_inexact_shapes_refused(self):
+        class LyingBytes(bytes):
+            pass
+        class AliasStr(str):
+            pass
+        class AliasDict(dict):
+            pass
+        m = c
+        for make in (lambda: m.require(1, 'x'),
+                     lambda: m.require(True, AliasStr('x')),
+                     lambda: m.digest('x'),
+                     lambda: m.digest(LyingBytes(b'x')),
+                     lambda: m.unique((('a', 1),)),
+                     lambda: m.unique([['a', 1]]),
+                     lambda: m.unique([(AliasStr('a'), 1)]),
+                     lambda: m.Image(LyingBytes(b'x')),
+                     lambda: m.exception_sites(object(), {}, set()),
+                     lambda: m.mapped_data(object(), 0, 1),
+                     lambda: m.unique_slot(object(), 0, 8, 0),
+                     lambda: m.no_writers(object(), True, 1),
+                     lambda: m.native_bytes(b'x', 0, 1),
+                     lambda: m.native_bytes('x', True, 1),
+                     lambda: m.native_bytes(AliasStr('x'), 0, 1),
+                     lambda: m.extract(object()),
+                     lambda: m.analyze(LyingBytes(b'x')),
+                     lambda: m.export('x', Path('y')),
+                     lambda: m.export(Path('x'), 'y')):
+            with self.assertRaises((TypeError, ValueError)):
+                make()
+        self.assertEqual(m.unique([('a', 1)]), {'a': 1})
+        self.assertEqual(m.native_bytes(' 100: 90\n', 0x100, 0x101),
+                         [(0x100, b'\x90')])
+
