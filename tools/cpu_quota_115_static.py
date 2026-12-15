@@ -28,20 +28,89 @@ PRIMARY = ("initializer", "once_adapter", "logical_getter")
 BODY_SHA = {'initializer': '5ff2cd4a0bd20ef0f61cb4b121ee2a615aed6ba69cc453df9a265fecf462a542', 'once_adapter': 'bc2395e15c31b9263eb33e7e963124562e3642aed0347cfe7402eddec57be203', 'logical_getter': 'b3003bed1f9219847b3e5a01145691ce8772966d5a4d7173897be1ea58024ea8', 'ceil_context': 'b30c110bcf2fffcb0eb2dd79b997445de60b6a22c6f081837d2e553668ab7257'}
 ANCHORS = {'quota_v1_v2_dispatch': (96112953, '4c39fd0f84dcf0ffff4901def6442407017439488d0dcc5cd9fa488dbc24f000000041b8070000004c89ee4c89f2e8140f0000488b9c24f00000004c39fb0f85f000000041b701e95e040000488d1524a08afab9100000004c89ef4c89f6e8640d000041b7014883f8010f858b0100004989d4488d15735cd9fab9110000004c89ef4c89f6e83d0d00004883f8010f85160400004885d274ab'), 'binary64_conversion_and_division': (96113106, '66490f6eccf30f7e1531808afa660f62ca660f281d856f8afa660f5ccb660f28c1660f15c1f20f58c166480f6eca660f62ca660f5ccb660f28d1660f15d1f20f58d1f20f5ec2ff153ae69300'), 'saturating_cast': (96113182, 'f2480f2cc04889c148c1f93f660f28c8f20f5c0d2a018bfaf2480f2cd14821ca4809c24531ff660f57c9660f2ec1b800000000480f43c2660f2e05fbfa8afa48c7c3ffffffff480f46d8e976030000'), 'publication_guard': (96114166, '4885db0f94c04108c70f8519ecffff'), 'affinity_arguments': (96114181, '660f57c0660f29842460010000660f29842450010000660f29842440010000660f29842430010000660f29842420010000660f29842410010000660f29842400010000660f298424f00000004531f6488d9424f0000000be8000000031ffff157f299400'), 'affinity_fallback': (96114281, '85c0741abf54000000ff15782994004883f802b901000000480f4dc8eb59'), 'affinity_bit_loop': (96114311, '31c0eb0f41ffc64883c002483d0004000074434889c148c1e906488b94ccf000000089c183e13e480fa3ca73094183feff741641ffc689c180e13e48d3eaf6c20274c44183feff75bb488d3d31369100ff15435e93004489f1'), 'minimum_and_publication': (96114400, '4839d9480f42d948871d1a689500e92bebffff'), 'once_adapter': (96115360, '50488b07488904244889e7e8a0e6ffff58c3'), 'getter_once_and_cache': (96116160, '534881ec900000008b05e241950085c07515488b052f6195004885c074464881c4900000005bc3c644240f01488d44240f4889442410488d3db3419500488d0dc42e91004c8d05152f9100488d54241031f6ff15d85b9300488b05e96095004885c075ba'), 'getter_fallback': (96116260, '0f57c00f298424800000000f294424700f294424600f294424500f294424400f294424300f294424200f2944241031db488d542410be8000000031ffff158221940085c07424bf54000000ff157b2194004889c14883f802b801000000480f4dc14881c4900000005bc331c0eb1a66666666662e0f1f8400000000004883c002483d0004000074344889c148c1e906488b54cc1089c183e13e480fa3ca730783fbff7423ffc389c180e13e48d3eaf6c20274c983fbff740fffc3ebc089d84881c4900000005bc3488d3d162e9100ff1528569300'), 'ceil_complete': (104794336, '66480f7ec04889c148c1e93481e1ff07000081f932040000774381f9fe030000763c81c101fcffff48baffffffffffff0f0048d3ea4885c2742389c931f64885c0480f48d648be000000000000f0ff48d3fe4801c24821d666480f6ec6c34885c0780b74f8f20f1005638906fac3f20f1005028b06fac3')}
 
+def _exact_data(data, name="data"):
+    if type(data) not in (bytes, bytearray, memoryview):
+        raise TypeError("%s must be exact bytes, bytearray or "
+                        "memoryview" % name)
+    return bytes(data)
+
+
+def _exact_int(value, name):
+    if type(value) is not int:
+        raise ValueError("%s is not an exact int" % name)
+    return value
+
+
+def _exact_str(value, name):
+    if type(value) is not str:
+        raise ValueError("%s is not an exact str" % name)
+    return value
+
+
+def _exact_dict(value, name):
+    if type(value) is not dict:
+        raise ValueError("%s is not an exact dict" % name)
+    return value
+
+
+def _exact_list(value, name):
+    if type(value) is not list:
+        raise ValueError("%s is not an exact list" % name)
+    return value
+
+
+def _exact_bool(value, name):
+    if type(value) is not bool:
+        raise ValueError("%s is not an exact bool" % name)
+    return value
+
+
+def _exact_bytes(value, name):
+    if type(value) is not bytes:
+        raise ValueError("%s is not exact bytes" % name)
+    return value
+
+
+def _exact_set(value, name):
+    if type(value) is not set:
+        raise ValueError("%s is not an exact set" % name)
+    return value
+
+
+def _exact_path(value, name):
+    if type(value) is not type(Path()):
+        raise ValueError("%s is not an exact Path" % name)
+    return value
+
+
+def _exact_image(value, name):
+    if type(value) is not Image:
+        raise ValueError("%s is not an exact Image" % name)
+    return value
+
+
 def require(condition, message):
+    _exact_bool(condition, 'condition'); _exact_str(message, 'message')
     if not condition:
         raise ValueError(message)
 
 def digest(data):
+    data = _exact_data(data)
     return hashlib.sha256(data).hexdigest()
 
 def unique(pairs):
+    _exact_list(pairs, 'pairs')
+    for _p in pairs:
+        if type(_p) is not tuple or len(_p) != 2:
+            raise ValueError('pair is not an exact 2-tuple')
+        _exact_str(_p[0], 'key')
     result = dict(pairs)
     require(len(result) == len(pairs), 'duplicate JSON key')
     return result
 
 class Image:
     def __init__(self, data):
+        data = _exact_data(data)
         self.data = bytes(data)
         self.sections = sections(self.data)
         self.by_name = {s['name']: s for s in self.sections}
@@ -66,6 +135,7 @@ class Image:
         self.md.detail = True
 
     def offset(self, va, length):
+        _exact_int(va, 'va'); _exact_int(length, 'length')
         require(type(length) is int and length > 0, 'nonpositive read')
         hits = [s['offset'] + va - s['address'] for s in self.sections
                 if s['type'] != 8 and s['address'] <= va and va + length <= s['address'] + s['size']]
@@ -73,16 +143,19 @@ class Image:
         return hits[0]
 
     def read(self, va, length):
+        _exact_int(va, 'va'); _exact_int(length, 'length')
         off = self.offset(va, length)
         return self.data[off:off + length]
 
     def owner(self, va):
+        _exact_int(va, 'va')
         index = bisect.bisect_right(self.starts, va) - 1
         if index >= 0 and va < self.fdes[index]['end']:
             return self.fdes[index]
         return None
 
     def decode(self, start, end):
+        _exact_int(start, 'start'); _exact_int(end, 'end')
         raw = self.read(start, end - start)
         decoded = list(self.md.disasm(raw, start))
         require(decoded and sum(i.size for i in decoded) == len(raw), 'incomplete decode')
@@ -94,6 +167,7 @@ class Image:
         return decoded
 
     def binding(self, slot):
+        _exact_int(slot, 'slot')
         row = self.relocations.get(slot)
         if row is None:
             return None
@@ -122,6 +196,9 @@ def instruction(ins):
 
 def exception_sites(image, frame, starts):
     """Read the bounded LSDA header/call-site table; action semantics stay open."""
+    _exact_image(image, 'image'); _exact_dict(frame, 'frame'); _exact_set(starts, 'starts')
+    for _s in starts:
+        _exact_int(_s, 'start')
     va = frame['lsda']
     if va is None:
         return None
@@ -165,6 +242,7 @@ def exception_sites(image, frame, starts):
 
 def mapped_data(image, address, size):
     """Distinguish file bytes from the actual writable PT_LOAD zero tail."""
+    _exact_image(image, 'image'); _exact_int(address, 'address'); _exact_int(size, 'size')
     data = image.data
     off = struct.unpack_from('<Q', data, 32)[0]
     entsize, count = struct.unpack_from('<HH', data, 54)
@@ -186,6 +264,9 @@ def mapped_data(image, address, size):
             'zero_start': hex(p[3] + p[5]), 'zero_end': hex(p[3] + p[6])}
 
 def unique_slot(image, slot, kind, target):
+    _exact_image(image, 'image'); _exact_int(slot, 'slot'); _exact_int(kind, 'kind')
+    if type(target) not in (int, str):
+        raise ValueError('target is not an exact int/str')
     require(not any(slot - 7 <= x < slot + 8 and x != slot for x in image.relocations),
             'overlapping slot writer')
     b = image.binding(slot)
@@ -198,11 +279,13 @@ def unique_slot(image, slot, kind, target):
     return b
 
 def no_writers(image, start, size):
+    _exact_image(image, 'image'); _exact_int(start, 'start'); _exact_int(size, 'size')
     require(not any(start - 7 <= slot < start + size for slot in image.relocations),
             'unexpected relocation overlapping selected data')
 
 def native_bytes(text, start, end):
     """Only collect actual disassembler instruction byte columns; no text emulation."""
+    _exact_str(text, 'text'); _exact_int(start, 'start'); _exact_int(end, 'end')
     rows = []
     for line in text.splitlines():
         m = re.match(r'^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}(?:\s+|$))+)', line)
@@ -237,6 +320,7 @@ def native_bytes(text, start, end):
 
 
 def extract(image):
+    _exact_image(image, 'image')
     bodies, decoded, exceptions = [], {}, {}
     for name, (start, end) in RANGES.items():
         overlap = [f for f in image.fdes if f['start'] < end and start < f['end']]
@@ -287,11 +371,13 @@ def extract(image):
     return dict(target_sha256=SHA256,primary_bytes=sum(b['bytes']for b in bodies if b['name']in PRIMARY),bodies=bodies,instructions={k:[instruction(i)for i in v]for k,v in decoded.items()},exception_tables=exceptions,calls=calls,rip_references=references,selected_bindings=bindings,globals=globals_,constants={hex(a):h for a,h in constants.items()},literals={hex(a):raw.decode()for a,raw in literals.items()},relocations_scanned=len(image.relocations),captured_binary_executed=False,instruction_emulation=False,whole_runtime_equivalence=False)
 
 def analyze(data):
+    data = _exact_data(data)
     require(len(data)==105896032 and digest(data)==SHA256,'node115 identity mismatch')
     return extract(Image(data))
 
 
 def export(binary, output):
+    _exact_path(binary, 'binary'); _exact_path(output, 'output')
     data = Path(binary).read_bytes()
     report = analyze(data)
     output = Path(output)
