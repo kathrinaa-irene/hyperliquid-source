@@ -422,5 +422,35 @@ class LiveTests(unittest.TestCase):
         self.assertTrue(ok)
 
 
+
+class DeletedModuleFieldTests(unittest.TestCase):
+    def test_deleted_module_fields_refused(self):
+        cases = [
+            ('OUT_BASE', lambda: m.SharedTarget(1, 0)),
+            ('COPY_MAP', lambda: m._collect_targets(m.default_immutable(), m.default_mutable())),
+            ('SharedTarget', lambda: m._collect_targets(m.default_immutable(), m.default_mutable())),
+            ('HEAP_BASE', lambda: m.build_db_options(m.default_immutable(), m.default_mutable())),
+            ('SharedPtrSlot', lambda: m.build_db_options(m.default_immutable(), m.default_mutable())),
+            ('_collect_targets', lambda: m.build_db_options(m.default_immutable(), m.default_mutable())),
+            ('render_bytes', lambda: m.build_db_options(m.default_immutable(), m.default_mutable())),
+            ('UNWRITTEN', lambda: m.run_case({})),
+            ('build_db_options', lambda: m.run_case({})),
+            ('_U64_EDGE', lambda: m._rand_value(None, 'u64')),
+            ('json', lambda: m.write_cases()),
+            ('random', lambda: m.write_cases()),
+            ('subprocess', lambda: m._va_to_off(None, 0)),
+            ('FDE_START', lambda: m.reparse_copy_map(None)),
+            ('hashlib', lambda: m.live_engine_check()),
+            ('Path', lambda: m.live_engine_check()),
+        ]
+        for field, call in cases:
+            saved = getattr(m, field)
+            delattr(m, field)
+            try:
+                with self.assertRaisesRegex(ValueError, 'missing field'):
+                    call()
+            finally:
+                setattr(m, field, saved)
+
 if __name__ == "__main__":
     unittest.main()

@@ -134,6 +134,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+
+def _require_fields(*names):
+    for name in names:
+        if name not in globals():
+            raise ValueError("state is missing field %r" % name)
+
 ARTIFACT_SHA256 = (
     "a6e2897cd051213d004802deca416e8eca62b7a8278fa39f249e98c3867b5301")
 PACKET = Path(__file__).resolve().parents[1] / "research" / "work-items" / \
@@ -279,6 +285,7 @@ class SharedTarget:
     ids for the byte image."""
 
     def __init__(self, target_id, index):
+        _require_fields('OUT_BASE')
         self.target_id = target_id
         self.use_count = 1
         self.addr = OUT_BASE + 0x1000 + index * 0x100
@@ -440,6 +447,7 @@ def _collect_targets(immutable, mutable):
     input slot holding a target owns one reference, so a target's
     starting use count is the number of input slots that reference
     it (one per shared_ptr field, one per listeners element)."""
+    _require_fields('COPY_MAP', 'SharedTarget')
     counts = {}
     for name, _src, _off, _out, kind in COPY_MAP:
         if kind != "shared_ptr":
@@ -464,6 +472,7 @@ def build_db_options(immutable, mutable):
     shared_ptr acquire/release log in copy order, registry maps
     each target id to its final use count, and image is the
     0x290-byte output image."""
+    _require_fields('COPY_MAP', 'HEAP_BASE', 'SharedPtrSlot', 'UNWRITTEN', '_collect_targets', 'render_bytes')
     targets = _collect_targets(immutable, mutable)
     events = []
     slots = {}
@@ -544,6 +553,7 @@ def render_bytes(output, targets, heap_next=None):
     inline; long strings get a heap id with capacity == size (the
     fresh-target _M_assign behaviour, a model choice). Vectors
     render as (heap id, size, capacity == size), same caveat."""
+    _require_fields('COPY_MAP', 'HEAP_BASE', 'OUT_BASE', 'SIZE_DBOPTIONS')
     img = bytearray(SIZE_DBOPTIONS)
     heap = [HEAP_BASE if heap_next is None else heap_next[0]]
     if heap_next is not None:
@@ -609,6 +619,7 @@ def render_bytes(output, targets, heap_next=None):
 def run_case(inputs):
     """Run one case: build from the inputs, return the
     expected-output dict."""
+    _require_fields('COPY_MAP', 'UNWRITTEN', 'build_db_options')
     immutable = inputs["immutable"]
     mutable = inputs["mutable"]
     output, events, registry, image = build_db_options(
@@ -635,6 +646,7 @@ _STR_EDGE = ["", "a", "/tmp/db", "wal", "x" * 15, "y" * 16, "z" * 100,
 
 
 def _rand_value(rng, kind, targets=None):
+    _require_fields('_I32_EDGE', '_STR_EDGE', '_U32_EDGE', '_U64_EDGE', '_U8_EDGE')
     if kind == "bool":
         return rng.choice([0, 1])
     if kind == "u8":
@@ -666,6 +678,7 @@ def _rand_value(rng, kind, targets=None):
 
 
 def _rand_immutable(rng, targets=None):
+    _require_fields('COPY_MAP', '_rand_value')
     out = {}
     for name, src, _o, _oo, kind in COPY_MAP:
         if src != "imm":
@@ -675,6 +688,7 @@ def _rand_immutable(rng, targets=None):
 
 
 def _rand_mutable(rng):
+    _require_fields('COPY_MAP', '_rand_value')
     out = {}
     for name, src, _o, _oo, kind in COPY_MAP:
         if src != "mut":
@@ -684,6 +698,7 @@ def _rand_mutable(rng):
 
 
 def _gen_group(rng, group, n):
+    _require_fields('_rand_immutable', '_rand_mutable', 'default_immutable', 'default_mutable', 'run_case')
     rows = []
     for i in range(n):
         case_id = "%s-%03d" % (group, i)
@@ -729,6 +744,7 @@ def _gen_group(rng, group, n):
 
 
 def write_cases():
+    _require_fields('CASES', '_gen_group', 'json', 'random')
     all_rows = []
     for gi, group in enumerate(
             ["immutable", "mutable", "shared_ptr", "bindings"]):
@@ -745,6 +761,7 @@ def write_cases():
 
 
 def verify_cases():
+    _require_fields('CASES', 'json', 'run_case')
     rows = []
     with open(CASES) as fh:
         header = fh.readline().rstrip("\n").split("\t")
@@ -768,6 +785,7 @@ def verify_cases():
 # --- independent disassembly re-parse (the live check) --------------
 
 def _va_to_off(bin_path, va):
+    _require_fields('subprocess')
     out = subprocess.check_output(
         ["readelf", "-lW", str(bin_path)]).decode()
     for line in out.splitlines():
@@ -792,6 +810,7 @@ def reparse_copy_map(bin_path):
     copies, so they contribute no pieces here. Returns the set of
     (output offset, source, source offset, width) tuples. This is
     a second derivation, not a replay of COPY_MAP."""
+    _require_fields('FDE_END', 'FDE_START', 'subprocess')
     import re
     out = subprocess.check_output(
         ["objdump", "-d",
@@ -888,6 +907,7 @@ def reparse_copy_map(bin_path):
 
 def live_engine_check():
     """Drive the model against the live binary: 5 legs."""
+    _require_fields('ARTIFACT_SHA256', 'BODY_SHA256', 'CALLER_SITES', 'COPY_MAP', 'FDE_END', 'FDE_START', 'PACKET', 'Path', 'SIZE_DBOPTIONS', 'SOURCE_SHA256', '_va_to_off', 'build_db_options', 'default_immutable', 'default_mutable', 'hashlib', 'json', 'reparse_copy_map')
     report = {"ok": False, "legs": []}
     try:
         root = Path(__file__).resolve().parents[1]
